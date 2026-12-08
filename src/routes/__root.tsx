@@ -12,6 +12,10 @@ import { useEffect, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
+import { SessionProvider, useSession } from "../components/sitio/SessionProvider";
+import { SiteHeader } from "../components/sitio/SiteHeader";
+import { SiteFooter, WhatsAppButton } from "../components/sitio/SiteFooter";
+import { CookieBanner } from "../components/sitio/CookieBanner";
 
 function NotFoundComponent() {
   return (
@@ -124,7 +128,28 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
-      <Outlet />
+      <SessionProvider>
+        <SiteShell />
+      </SessionProvider>
     </QueryClientProvider>
+  );
+}
+
+// Sitio público; se oculta (sin desmontar) mientras un portal está abierto.
+function SiteShell() {
+  const { rol } = useSession();
+  const hide = rol ? { display: "none" } : undefined;
+  return (
+    <>
+      <div style={hide}>
+        <SiteHeader />
+        <main id="site">
+          <Outlet />
+        </main>
+        <SiteFooter />
+        <WhatsAppButton />
+      </div>
+      <CookieBanner />
+    </>
   );
 }
