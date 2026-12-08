@@ -28,3 +28,7 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Electriwork
+- Phase A serves the user's reference prototype verbatim from public/ew (sitio.html/css/js + portal.html/css), shown by src/routes/index.tsx in a full-screen iframe. Why: user demanded an exact replica; React port happens module by module later.
+- The portal is loaded into the site's #fr iframe via srcdoc (fetched from portal.html); it talks to the site through parent.ew* globals. Keep that contract when porting.
