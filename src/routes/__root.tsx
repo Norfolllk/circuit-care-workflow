@@ -86,10 +86,16 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: "Electriwork" },
-      { name: "description", content: "Electromecánica industrial: rebobinaje, mantenimiento y portales de trabajo." },
+      {
+        name: "description",
+        content: "Electromecánica industrial: rebobinaje, mantenimiento y portales de trabajo.",
+      },
       { name: "author", content: "Lovable" },
       { property: "og:title", content: "Electriwork" },
-      { property: "og:description", content: "Electromecánica industrial: rebobinaje, mantenimiento y portales de trabajo." },
+      {
+        property: "og:description",
+        content: "Electromecánica industrial: rebobinaje, mantenimiento y portales de trabajo.",
+      },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
       { name: "twitter:site", content: "@Lovable" },

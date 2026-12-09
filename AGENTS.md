@@ -1,4 +1,5 @@
 <!-- LOVABLE:BEGIN -->
+
 > [!IMPORTANT]
 > This project is connected to [Lovable](https://lovable.dev). Avoid rewriting
 > published git history — force pushing, or rebasing/amending/squashing commits
@@ -27,9 +28,11 @@ use the editor.
   `LOVABLE_API_KEY`. When Lovable does not provide one, users can bring their
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
+
 <!-- LOVABLE:END -->
 
 ## Electriwork
+
 - Public site is React: one route file per page (/, /servicios, /nosotros, /contacto, /consulta, /login, /cookies, /privacidad, /terminos); prototype CSS kept verbatim in src/styles/sitio.css. Why: exact visual replica.
 - Old hash links (#login, #orden=N) are redirected/handled in SessionProvider. Why: portal and shared links still use them.
 - Portals still run the prototype from public/ew/portal.html (+ /ew/portal.css, absolute path because srcdoc resolves against the parent page) inside #fr; they talk to the host through window.ew* globals set in SessionProvider. Keep that contract until each portal module is ported.

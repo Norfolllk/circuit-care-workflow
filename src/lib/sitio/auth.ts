@@ -1,6 +1,6 @@
 import { lsGet, lsSet } from "./storage";
 
-export type Rol = "tec" | "jef" | "ase" | "adm" | "cli";
+export type Rol = "tec" | "jef" | "ase" | "adm" | "dev" | "cli";
 
 // Cuentas de demostración del prototipo: usuario -> [contraseña, rol]
 export const U: Record<string, [string, Exclude<Rol, "cli">]> = {
@@ -8,8 +8,15 @@ export const U: Record<string, [string, Exclude<Rol, "cli">]> = {
   marco: ["jef123", "jef"],
   elena: ["ase123", "ase"],
   pablo: ["adm123", "adm"],
+  dev: ["dev123", "dev"],
 };
-const UN: Record<string, string> = { luis: "Luis Mora", marco: "Marco Ruiz", elena: "Elena Torres", pablo: "Pablo Viteri" };
+const UN: Record<string, string> = {
+  luis: "Luis Mora",
+  marco: "Marco Ruiz",
+  elena: "Elena Torres",
+  pablo: "Pablo Viteri",
+  dev: "Desarrollador",
+};
 
 export const MAX_INTENTOS = 5;
 export const BLOQUEO_MS = 9e5; // 15 min
@@ -27,7 +34,7 @@ const passOf = (u: string) => lsGet("ewpw_" + u) || U[u]?.[0];
 
 function activo(u: string): boolean {
   try {
-    const j = JSON.parse(lsGet("ew1") ?? "null") as unknown;
+    const j = JSON.parse(lsGet("ewx3") || lsGet("ew1") || "null") as unknown;
     if (!Array.isArray(j)) return true;
     const emps = j[2] as { nombre: string; estado: string }[] | undefined;
     return !(emps && emps.some((e) => e.nombre == UN[u] && e.estado == "Inactivo"));
@@ -36,15 +43,36 @@ function activo(u: string): boolean {
   }
 }
 
+// Migración del almacén viejo del proyecto (ew1/ew2) al del portal del unificado (ewx3/ewx2).
+export function migrarDatos(): void {
+  try {
+    if (!lsGet("ewx3")) {
+      const v = lsGet("ew1");
+      if (v) lsSet("ewx3", v);
+    }
+    if (!lsGet("ewx2")) {
+      const v = lsGet("ew2");
+      if (v) lsSet("ewx2", v);
+    }
+  } catch {
+    /* sin almacenamiento */
+  }
+}
+
 export type LoginResult = { ok: true; rol: Rol } | { ok: false; error: string };
 
 export function login(usuario: string, pass: string, now = Date.now()): LoginResult {
   const u = usuario.trim().toLowerCase();
   const a = lock();
-  if (a.u > now) return { ok: false, error: `Cuenta bloqueada. Intenta en ${Math.ceil((a.u - now) / 60000)} min.` };
+  if (a.u > now)
+    return {
+      ok: false,
+      error: `Cuenta bloqueada. Intenta en ${Math.ceil((a.u - now) / 60000)} min.`,
+    };
   const cuenta = U[u];
   if (cuenta && passOf(u) == pass) {
-    if (!activo(u)) return { ok: false, error: "Tu cuenta está desactivada. Contacta al administrador." };
+    if (!activo(u))
+      return { ok: false, error: "Tu cuenta está desactivada. Contacta al administrador." };
     lsSet("ewl_p", JSON.stringify({ n: 0, u: 0 }));
     return { ok: true, rol: cuenta[1] };
   }
