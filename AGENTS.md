@@ -30,5 +30,7 @@ use the editor.
 <!-- LOVABLE:END -->
 
 ## Electriwork
-- Phase A serves the user's reference prototype verbatim from public/ew (sitio.html/css/js + portal.html/css), shown by src/routes/index.tsx in a full-screen iframe. Why: user demanded an exact replica; React port happens module by module later.
-- The portal is loaded into the site's #fr iframe via srcdoc (fetched from portal.html); it talks to the site through parent.ew* globals. Keep that contract when porting.
+- Public site is React: one route file per page (/, /servicios, /nosotros, /contacto, /consulta, /login, /cookies, /privacidad, /terminos); prototype CSS kept verbatim in src/styles/sitio.css. Why: exact visual replica.
+- Old hash links (#login, #orden=N) are redirected/handled in SessionProvider. Why: portal and shared links still use them.
+- Portals still run the prototype from public/ew/portal.html (+ /ew/portal.css, absolute path because srcdoc resolves against the parent page) inside #fr; they talk to the host through window.ew* globals set in SessionProvider. Keep that contract until each portal module is ported.
+- Demo login/lockout rules live in src/lib/sitio/auth.ts with tests in src/test/auth.test.ts.

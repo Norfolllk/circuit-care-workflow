@@ -135,7 +135,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const q = new URLSearchParams(location.search);
     const r = q.get("r");
     const ho = location.hash.match(/^#orden=(\d+)/);
+    const PAGES = ["servicios", "nosotros", "contacto", "consulta", "login", "cookies", "privacidad", "terminos"];
+    const hp = location.hash.slice(1);
     if (ho?.[1]) enter("cli", ho[1]);
+    else if (hp == "inicio") void navigate({ to: "/", replace: true });
+    else if (PAGES.includes(hp)) void navigate({ to: ("/" + hp) as "/login", replace: true });
     else if (r && (ROLES as string[]).includes(r)) enter(r as Rol, q.get("n") || undefined);
     const onHash = () => {
       const m = location.hash.match(/^#orden=(\d+)/);
@@ -143,7 +147,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     };
     addEventListener("hashchange", onHash);
     return () => removeEventListener("hashchange", onHash);
-  }, [enter]);
+  }, [enter, navigate]);
 
   useEffect(() => {
     if (!rol) return;
