@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cierre de caja · Electriwork</title>
+<!-- Plantilla imprimible Electriwork. Marcadores: {{token}}. No editar estilos sin mantener la familia visual. -->
+<style>@page{size:A4;margin:12mm}*{box-sizing:border-box}body{font:12.5px/1.5 "Segoe UI",Arial,sans-serif;color:#18233A;background:#F3F5F8;margin:0;padding:20px}.hoja{max-width:800px;margin:auto;background:#fff;border:1px solid #D8E0EA;border-radius:12px;padding:26px 30px;box-shadow:0 8px 24px -16px #0A112877}.cab{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;border-bottom:3px solid #1F3A8F;padding-bottom:12px;flex-wrap:wrap}.marca{display:flex;gap:10px;align-items:center}.marca img{width:56px;height:56px;border-radius:50%;object-fit:cover;background:#fff}.marca b{font:800 18px Bahnschrift,Arial;letter-spacing:.1em;color:#0A1128}.marca .tag{font:600 9px Consolas,monospace;letter-spacing:.24em;color:#3A9DB8;text-transform:uppercase}.marca .sub{font-size:10.5px;color:#56707A;margin-top:3px}.doc{text-align:right;min-width:200px}.doc .etq{font:700 10px Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:#A9622B;background:#FBF1DC;padding:3px 9px;border-radius:99px;display:inline-block}.doc .num{font:700 18px Consolas,monospace;color:#1F3A8F;margin-top:6px}.doc .sub{font-size:10.5px;color:#56707A}h3.sec{font:800 13px Bahnschrift,Arial;text-transform:uppercase;color:#1F3A8F;margin:16px 0 6px;display:flex;align-items:center;gap:8px}h3.sec:before{content:"";width:4px;height:13px;background:#D9823B;border-radius:2px}.t{width:100%;border-collapse:collapse;font-size:11.5px;margin-top:4px}.t th,.t td{border:1px solid #D8E0EA;padding:6px 8px;text-align:left}.t th{background:#EEF2FA;color:#1F3A8F;font:700 10px Bahnschrift,Arial;text-transform:uppercase;letter-spacing:.03em}.num{text-align:right;font-family:Consolas,monospace;font-variant-numeric:tabular-nums}.tot{margin:10px 0 0 auto;width:300px;border-collapse:collapse}.tot td{padding:5px 6px;font-size:11.5px;border-bottom:1px solid #E6EAF1}.tot .gran td{background:#D9823B;color:#fff;font:800 15px Bahnschrift,Arial;border:0}.firma{display:flex;gap:20px;margin-top:46px;flex-wrap:wrap}.firma>div{flex:1;min-width:200px;border-top:1px solid #18233A;padding-top:6px;text-align:center;font-size:11px}.firma b{font:700 13px Bahnschrift,Arial;color:#0A1128}.pie{margin-top:18px;border-top:1px solid #D8E0EA;padding-top:10px;text-align:center;font-size:9.5px;color:#56707A}.box{border:1px solid #D8E0EA;border-radius:10px;padding:10px 14px;margin-top:6px;background:#F4F8FC}.fila{display:flex;gap:14px;flex-wrap:wrap}.fila>div{flex:1;min-width:170px}.nota{border:1px dashed #D9823B;border-radius:10px;background:#FBF1DC;padding:10px 14px;margin-top:14px;font-size:11px}@media print{body{background:#fff;padding:0}.hoja{border:0;border-radius:0;padding:0;max-width:none;box-shadow:none}}</style>
+</head>
+<body>
+<div class="hoja">
+<div class="cab"><div class="marca"><img src="/electriwork-logo.jpg" alt="Electriwork"><div><b>ELECTRIWORK</b><div class="tag">Electromecánica industrial</div><div class="sub">{{emisor_direccion}}, {{emisor_ciudad}}<br>RUC {{emisor_ruc}} · {{emisor_telefono}}<br>{{emisor_email}}</div></div></div><div class="doc"><span class="etq">Cierre de caja</span><div class="num">Caja diaria</div><div class="sub">{{fecha}}</div></div></div>
+<div class="box fila"><div><b>Apertura</b><br>{{apertura}}</div><div><b>Ingresos en efectivo</b><br>{{ingresos}}</div><div><b>Egresos en efectivo</b><br>{{egresos}}</div><div><b>Cierre</b><br><b>{{cierre}}</b></div></div>
+<h3 class="sec">Cobros del día</h3>
+<table class="t"><tr><th>Orden</th><th>Método</th><th>Referencia</th><th class="num">Monto</th></tr>{{items}}</table>
+<div class="firma"><div><b>Cajero</b><br>{{usuario}}</div><div><b>Administración</b><br>Revisado</div></div>
+<div class="pie">Electriwork · {{emisor_telefono}} · Cierre {{numero_documento}}</div>
+</div>
+</body>
+</html>
