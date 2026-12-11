@@ -260,7 +260,7 @@ function Login() {
             <div id="t0" style={tab == 1 ? undefined : { display: "none" }}>
               <label className="l">Personal del taller</label>
               <div className="cr">
-                {DEMOS.map((d) => (
+                {DEMOS.filter((d) => d[0] !== "dev").map((d) => (
                   <button key={d[0]} type="button" onClick={() => fill(d[0], d[1])}>
                     <img
                       className="av"
@@ -320,7 +320,26 @@ function Login() {
             </div>
 
             <div id="t1" style={tab == 2 ? undefined : { display: "none" }}>
-              <label className="l">Órdenes de demostración</label>
+              <label className="l">Tipo de cliente</label>
+              <div className="cr">
+                <button type="button" onClick={() => loRef.current?.focus()}>
+                  <span className="av">👤</span>
+                  <span>
+                    <b>Persona natural</b>
+                    <small>Consultar con el número de orden</small>
+                  </span>
+                </button>
+                <button type="button" onClick={() => enter("cli", "", "jur")}>
+                  <span className="av">🏢</span>
+                  <span>
+                    <b>Persona jurídica</b>
+                    <small>Entrar con la cuenta de la empresa</small>
+                  </span>
+                </button>
+              </div>
+              <label className="l" style={{ margin: "12px 0 6px" }}>
+                Órdenes de demostración
+              </label>
               <div className="cr">
                 <button
                   type="button"
@@ -346,25 +365,6 @@ function Login() {
                   <span>
                     <b>Orden 1010</b>
                     <small>entregada</small>
-                  </span>
-                </button>
-              </div>
-              <label className="l" style={{ margin: "12px 0 6px" }}>
-                Tipo de cliente
-              </label>
-              <div className="cr">
-                <button type="button" onClick={() => loRef.current?.focus()}>
-                  <span className="av">👤</span>
-                  <span>
-                    <b>Persona natural</b>
-                    <small>Consultar con el número de orden</small>
-                  </span>
-                </button>
-                <button type="button" onClick={() => enter("cli", "", "jur")}>
-                  <span className="av">🏢</span>
-                  <span>
-                    <b>Persona jurídica</b>
-                    <small>Entrar con la cuenta de la empresa</small>
                   </span>
                 </button>
               </div>

@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mapa del taller en tiempo real · Electriwork</title>
+<style>
+  :root{--ink:#0A1128;--navy:#1F3A8F;--steel:#3A9DB8;--copper:#D9823B;--line:#D8E0EA;--paper:#F3F5F8;--mut:#56707A;--green:#2F9E6B;--amber:#D9A23B;--red:#C9503F}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:"Segoe UI",Arial,sans-serif;background:var(--paper);color:var(--ink)}
+  header{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:16px 22px;border-bottom:1px solid var(--line);background:#fff}
+  .brand{display:flex;align-items:center;gap:11px;min-width:0}
+  .brand .mark{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--navy);color:#fff;font:800 15px Bahnschrift,Arial;letter-spacing:.08em}
+  .brand h1{margin:0;font:700 16px Bahnschrift,Arial;color:var(--ink)}
+  .brand p{margin:2px 0 0;font-size:11px;color:var(--mut)}
+  .right{display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:flex-end}
+  .clock{text-align:right}
+  .clock b{display:block;font:700 18px Consolas,monospace;color:var(--navy)}
+  .clock small{font-size:10px;color:var(--mut)}
+  .open{font:700 10px Consolas,monospace;text-decoration:none;color:var(--navy);border:1px solid var(--line);padding:6px 9px;border-radius:8px;background:#fff}
+  .open:hover{border-color:var(--steel)}
+  .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 22px;border-bottom:1px solid var(--line);background:#FBFAF7;flex-wrap:wrap}
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:11.5px;color:var(--mut)}
+  .legend span{display:inline-flex;align-items:center;gap:6px}
+  .dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+  .dot.libre{background:var(--green)} .dot.trabajo{background:var(--copper)} .dot.revision{background:var(--amber)} .dot.alerta{background:var(--red)}
+  .summary{font:600 11px Consolas,monospace;color:var(--mut)}
+  .mapa{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:14px;padding:18px 22px}
+  .sala{background:#fff;border:1px solid var(--line);border-radius:13px;padding:13px 14px;min-height:154px;display:flex;flex-direction:column;gap:7px;box-shadow:0 1px 3px #0A11280A;border-left:4px solid var(--line)}
+  .sala.libre{border-left-color:var(--green)} .sala.trabajo{border-left-color:var(--copper)} .sala.revision{border-left-color:var(--amber)} .sala.alerta{border-left-color:var(--red);background:#FFF9F8}
+  .sala .top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .sala .cid{font:700 9.5px Consolas,monospace;letter-spacing:.1em;color:var(--steel)}
+  .sala .count{font:700 10px Consolas,monospace;color:var(--navy);background:#EEF2FA;border-radius:99px;padding:2px 8px}
+  .sala .name{font:700 13.5px Bahnschrift,Arial;color:var(--ink)}
+  .sala .list{display:flex;flex-direction:column;gap:5px;flex:1}
+  .ord{font-size:11px;line-height:1.35;color:var(--ink);background:#F7F9FC;border:1px solid #E7ECF3;border-radius:7px;padding:5px 7px}
+  .ord b{font-family:Consolas,monospace;color:var(--navy)}
+  .ord small{display:block;color:var(--mut);font-size:10px}
+  .empty{font-size:11px;color:var(--mut);font-style:italic;padding:4px 0}
+  .state{margin-top:auto;display:inline-flex;align-items:center;gap:6px;font-size:11px;color:var(--mut)}
+  .foot{margin:0;padding:0 22px 20px;font-size:10.5px;color:var(--mut)}
+  @media (max-width:540px){header{align-items:flex-start}.right{justify-content:flex-start}.mapa{grid-template-columns:1fr;padding:14px}.bar{padding:10px 14px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">
+    <div class="mark">EW</div>
+    <div>
+      <h1>Mapa del taller en tiempo real</h1>
+      <p>Electriwork · flujo de órdenes por área</p>
+    </div>
+  </div>
+  <div class="right">
+    <div class="clock"><b id="reloj">--:--:--</b><small>Actualizado <span id="sello">--:--:--</span></small></div>
+    <a class="open" href="mapa-taller-tiempo-real.html" target="_blank" rel="noopener">Abrir en pestaña</a>
+  </div>
+</header>
+<div class="bar">
+  <div class="legend">
+    <span><i class="dot libre"></i> Libre</span>
+    <span><i class="dot trabajo"></i> En trabajo</span>
+    <span><i class="dot revision"></i> Revisión / presupuesto</span>
+    <span><i class="dot alerta"></i> Atención</span>
+  </div>
+  <div class="summary" id="resumen">Leyendo taller…</div>
+</div>
+<section class="mapa" id="mapa" aria-label="Áreas del taller"></section>
+<p class="foot" id="detalle">Datos del portal de administración. Se actualiza cada 3 segundos.</p>
+<script>
+"use strict";
+(function(){
+  var ZONES=[
+    {id:"REC",name:"Recepción",states:["REC"]},
+    {id:"INS",name:"Inspección",states:["INS"]},
+    {id:"REV",name:"Revisión",states:["REV"]},
+    {id:"PRE",name:"Presupuesto y asesoría",states:["COT","PRO","OBS"]},
+    {id:"ACE",name:"Aprobadas",states:["ACE"]},
+    {id:"ENT",name:"Listas y entrega",states:["LIS","ENT"]},
+    {id:"DEV",name:"Devoluciones",states:["DEV"]},
+    {id:"ALM",name:"Almacén crítico",stock:true}
+  ];
+  var LABEL={libre:"Libre",trabajo:"En trabajo",revision:"Revisión / presupuesto",alerta:"Atención"};
+  var DEMO_ORD=[
+    {id:"1008",cliente:"Hacienda Santa Rosa",marca:"Siemens",hp:15,tec:"Luis Mora",estado:"PRO"},
+    {id:"1009",cliente:"Textiles del Valle",marca:"ABB",hp:25,tec:"Carla Vega",estado:"ACE"},
+    {id:"1010",cliente:"Luis Herrera",marca:"WEG",hp:10,tec:"Ana Paredes",estado:"LIS"},
+    {id:"1011",cliente:"Ana Belén Ortiz",marca:"ABB",hp:5.5,tec:"Diego Salazar",estado:"INS"},
+    {id:"1012",cliente:"Pedro Salinas",marca:"WEG",hp:15,tec:"Luis Mora",estado:"DEV"},
+    {id:"1013",cliente:"Industrias Andinas S.A.",marca:"Siemens",hp:25,tec:"Carla Vega",estado:"REV"},
+    {id:"1014",cliente:"Hacienda Santa Rosa",marca:"ABB",hp:10,tec:"Ana Paredes",estado:"REC"}
+  ];
+  var DEMO_INV=[{nombre:"Sello mecánico silicio-silicio",esp:"Eje 35 mm",stock:5},{nombre:"Rodamiento SKF 6205",esp:"Rígido de bolas",stock:8},{nombre:"Barniz dieléctrico",esp:"Galón",stock:9}];
+  var mapa=document.getElementById("mapa"),reloj=document.getElementById("reloj"),sello=document.getElementById("sello"),resumen=document.getElementById("resumen"),detalle=document.getElementById("detalle");
+  var last="";
+  function read(){
+    try{
+      var raw=localStorage.getItem("ewx3");
+      if(raw){var d=JSON.parse(raw);if(Array.isArray(d)&&d.length>=4&&Array.isArray(d[0])&&Array.isArray(d[3]))return{ord:d[0],inv:d[3],demo:false}}
+    }catch(e){}
+    return{ord:DEMO_ORD,inv:DEMO_INV,demo:true};
+  }
+  function dateAge(o){
+    var a=String(o.fecha||"").split("/");
+    if(a.length!==3)return 0;
+    var t=new Date(+a[2],+a[1]-1,+a[0]);
+    return Math.max(0,Math.round((Date.now()-t.getTime())/864e5));
+  }
+  function stateOf(zone,items){
+    if(zone.stock)return items.length?"alerta":"libre";
+    if(!items.length)return "libre";
+    if(items.some(function(o){return o.estado==="DEV"}))return "alerta";
+    if(zone.id==="REV"||zone.id==="PRE")return "revision";
+    return "trabajo";
+  }
+  function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
+  function paint(data){
+    mapa.innerHTML="";
+    var active=data.ord.filter(function(o){return o.estado!=="ENT"&&o.estado!=="ANU"});
+    var counts={};
+    ZONES.forEach(function(z){
+      var items=z.stock?data.inv.filter(function(i){return +i.stock<10}).slice(0,3):data.ord.filter(function(o){return z.states.indexOf(o.estado)>=0});
+      var all=z.stock?data.inv.filter(function(i){return +i.stock<10}):data.ord.filter(function(o){return z.states.indexOf(o.estado)>=0});
+      counts[z.id]=all.length;
+      var st=stateOf(z,all);
+      var card=el("article","sala "+st);
+      card.setAttribute("aria-label",z.name+" · "+LABEL[st]+" · "+all.length+" registro(s)");
+      var top=el("div","top");
+      top.appendChild(el("span","cid",z.stock?"ALM":z.id));
+      top.appendChild(el("span","count",String(all.length)));
+      card.appendChild(top);card.appendChild(el("div","name",z.name));
+      var list=el("div","list");
+      if(items.length){
+        items.forEach(function(it){
+          if(z.stock){var d=el("div","ord");d.appendChild(el("b",null,it.nombre));d.appendChild(el("small",null,"Stock "+it.stock+" · "+(it.esp||"")));list.appendChild(d)}
+          else{var x=el("div","ord");x.appendChild(el("b",null,"#"+it.id));x.appendChild(document.createTextNode(" "+(it.cliente||"")));x.appendChild(el("small",null,(it.marca||"")+" "+(it.hp||"")+" HP · "+(it.tec||"sin técnico")+" · "+dateAge(it)+" d"));list.appendChild(x)}
+        });
+      }else{list.appendChild(el("div","empty",z.stock?"Stock saludable":"Sin órdenes"))}
+      card.appendChild(list);
+      var estate=el("div","state"),dot=el("i","dot "+st);estate.appendChild(dot);estate.appendChild(document.createTextNode(LABEL[st]));card.appendChild(estate);
+      mapa.appendChild(card);
+    });
+    resumen.textContent=active.length+" órdenes activas · "+counts.DEV+" devueltas · "+counts.ALM+" stock crítico";
+    detalle.textContent=(data.demo?"Datos de demostración · ":"Datos del portal de administración · ")+"se actualiza cada 3 segundos.";
+  }
+  function tic(){var now=new Date().toLocaleTimeString("es-EC",{hour12:false});reloj.textContent=now;sello.textContent=now}
+  function refresh(){var d=read(),sig=JSON.stringify([d.ord,d.inv]);if(sig!==last){last=sig;paint(d);tic()}}
+  refresh();tic();setInterval(tic,1000);setInterval(refresh,3000);
+})();
+</script>
+</body>
+</html>
