@@ -92,7 +92,14 @@ function Login() {
     setLu(u);
     setLp(pw);
     setLe("");
-    lpRef.current?.focus();
+    const r = login(u, pw);
+    if (!r.ok) {
+      lpRef.current?.focus();
+      setLe(r.error);
+      return;
+    }
+    setLp("");
+    enter(r.rol);
   };
   const doLogin = () => {
     const r = login(lu, lp);
@@ -189,7 +196,7 @@ function Login() {
         <div className="au-r">
           <div className="pcard">
             <h2>Ingresar</h2>
-            <p className="mu">Toca un acceso para rellenar usuario y contraseña automáticamente.</p>
+            <p className="mu">Toca un acceso para entrar al portal automáticamente.</p>
             <div className="tabs">
               <button className={tab == 0 ? "on" : undefined} onClick={() => setTab(0)}>
                 Registrarse
