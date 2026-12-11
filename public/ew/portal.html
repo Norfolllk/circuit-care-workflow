@@ -1584,12 +1584,73 @@ function empDelete(id){
  conf("¿Eliminar a "+e.nombre+"? Esta acción no se puede deshacer.",()=>{emp.splice(emp.indexOf(e),1);try{save();bcast("ewx3")}catch(x){}toast("Empleado eliminado");go()});
 }
 
+/* ===== Auditoría (Gerencia) ===== */
+function audEventos(){
+ const E2=[];
+ (ord||[]).forEach(o=>(o.h||[]).forEach(h=>{const mt=(h.f||"").match(/(\d+)\/(\d+)\/(\d+)\s+(\d+):(\d+)/);const ts=mt?new Date(+mt[3],+mt[2]-1,+mt[1],+mt[4],+mt[5]).getTime():0;E2.push({ts,f:h.f||"—",u:h.u||"—",a:"Orden "+o.id,t:h.t||""})}));
+ (X.nt||[]).forEach(n=>{const ts=+n.ts||0;E2.push({ts,f:ts?new Date(ts).toLocaleString("es-EC",{timeZone:"America/Guayaquil"}):"—",u:"Sistema",a:n.ord?"Orden "+n.ord:"Aviso",t:n.txt||""})});
+ (X.per||[]).forEach(p=>{const ts=+p.ts||0;E2.push({ts,f:ts?new Date(ts).toLocaleString("es-EC",{timeZone:"America/Guayaquil"}):"—",u:p.e||"—",a:"Permiso",t:`${p.tipo||"Permiso"} (${fd(p.d1)} → ${fd(p.d2)}): ${p.estado||""}`})});
+ (X.doclog||[]).forEach(d=>{const ts=d.f?new Date(d.f).getTime():0;E2.push({ts,f:ts?new Date(ts).toLocaleString("es-EC",{timeZone:"America/Guayaquil"}):"—",u:d.u||"—",a:d.oid?"Orden "+d.oid:"Documento",t:(d.n||d.doc||"Documento")+(d.cli?" · "+d.cli:"")})});
+ return E2.sort((a,b)=>b.ts-a.ts);
+}
+function audChecks(){
+ const activas=ord.filter(o=>!["ENT","ANU"].includes(o.estado));
+ const sinEvi=ord.filter(o=>o.estado!=="ANU"&&((o.fi||[]).length===0||(o.fs||[]).length===0));
+ const sinHist=ord.filter(o=>!(o.h||[]).length);
+ const perm=(X.per||[]).filter(p=>p.estado==="Pendiente");
+ const nom=(X.nom||[]).filter(r=>r.estado!=="pagado");
+ const trf=(X.trf||[]).filter(t=>t.estado==="pendiente");
+ const low=(inv||[]).filter(i=>+i.stock<10);
+ return [
+  {l:"Órdenes con más de 7 días",n:activas.filter(o=>saludAge(o)>7).length,c:"c",a:"nav('ord')"},
+  {l:"Órdenes sin evidencia completa",n:sinEvi.length,c:"b",a:"nav('ord')"},
+  {l:"Órdenes sin historial de cambios",n:sinHist.length,c:"c",a:"nav('ord')"},
+  {l:"Permisos pendientes de aprobar",n:perm.length,c:"b",a:"nav('per')"},
+  {l:"Roles de pago pendientes",n:nom.length,c:"b",a:"nav('nom')"},
+  {l:"Transferencias por confirmar",n:trf.length,c:"b",a:"nav('pay')"},
+  {l:"Materiales con stock bajo",n:low.length,c:"c",a:"nav('inv')"}
+ ];
+}
+function auditoriaResumen(){
+ const E2=audEventos(),checks=audChecks(),alerts=checks.filter(x=>x.n>0),docs=(X.doclog||[]).length,aud=ord.filter(o=>(o.h||[]).length).length;
+ const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push({k:iso(d),l:d.toLocaleDateString("es-EC",{day:"2-digit",month:"2-digit"})})}
+ const series=days.map(x=>E2.filter(r=>r.ts&&iso(new Date(r.ts))===x.k).length);
+ const users={};E2.forEach(r=>{users[r.u]=(users[r.u]||0)+1});const top=Object.entries(users).sort((a,b)=>b[1]-a[1]).slice(0,6);
+ return `<div class="g">${[["Eventos registrados",E2.length],["Órdenes con historial",aud],["Documentos emitidos",docs],["Controles con alerta",alerts.length]].map(([l,v])=>`<div class="card k"><small>${l}</small><b>${v}</b></div>`).join("")}</div><div class="g w">${ch("Eventos por día (7 días)",bar(days.map(x=>x.l),series))}<div class="card"><h3>Actividad por usuario</h3><div class="tw"><table><tr><th>Usuario</th><th class="num">Eventos</th></tr>${top.map(([u,n])=>`<tr><td>${H(u)}</td><td class="num">${n}</td></tr>`).join("")||`<tr><td colspan="2">Sin actividad.</td></tr>`}</table></div></div></div><div class="card"><h3>Últimos eventos</h3><div class="tw"><table><tr><th>Fecha</th><th>Usuario</th><th>Ámbito</th><th>Acción</th></tr>${E2.slice(0,8).map(r=>`<tr><td>${H(r.f)}</td><td>${H(r.u)}</td><td>${H(r.a)}</td><td style="white-space:normal">${H(r.t)}</td></tr>`).join("")||`<tr><td colspan="4">Sin eventos.</td></tr>`}</table></div></div>`;
+}
+function auditoriaEventos(){
+ const q=(S.q||"").toLowerCase();
+ const L=audEventos().filter(r=>!q||(r.f+" "+r.u+" "+r.a+" "+r.t).toLowerCase().includes(q)).slice(0,150);
+ return `<div class="card"><div class="bar"><input style="max-width:300px" placeholder="🔍 Buscar en la auditoría…" value="${H(S.q)}" onchange="S.q=this.value;go()"><button class="btn o" onclick="dl('Electriwork_auditoria_'+iso(nowE())+'.csv',csv2([['Fecha','Usuario','Ámbito','Acción'],...window._audRows.map(r=>[r.f,r.u,r.a,r.t])]))">⬇ Exportar CSV</button></div><p>${L.length} evento(s). Se muestran hasta 150, ordenados del más reciente al más antiguo.</p><div class="tw"><table><tr><th>Fecha</th><th>Usuario</th><th>Ámbito</th><th>Acción</th></tr>${L.map(r=>`<tr><td>${H(r.f)}</td><td>${H(r.u)}</td><td>${H(r.a)}</td><td style="white-space:normal">${H(r.t)}</td></tr>`).join("")||`<tr><td colspan="4">Sin eventos.</td></tr>`}</table></div></div>`+(window._audRows=L,"");
+}
+function auditoriaOrdenes(){
+ const L=ord.filter(o=>o.estado!=="ANU").slice().sort((a,b)=>b.id-a.id).slice(0,120);
+ return `<div class="card"><h3>Trazabilidad de órdenes</h3><p>Último movimiento registrado por orden, antigüedad y evidencia de ingreso/salida.</p><div class="tw"><table><tr><th>N.°</th><th>Cliente</th><th>Estado</th><th>Técnico</th><th class="num">Días</th><th>Evidencia</th><th>Último movimiento</th><th></th></tr>${L.map(o=>{const h=(o.h||[]).slice(-1)[0];return`<tr><td><b>${o.id}</b></td><td>${H(o.cliente)}</td><td>${bd(o.estado)}</td><td>${H(o.tec||"")}</td><td class="num">${saludAge(o)}</td><td>${(o.fi||[]).length}/${(o.fs||[]).length}</td><td style="white-space:normal">${h?H(h.f+" · "+h.u+" · "+h.t):"—"}</td><td><button class="btn s" onclick="ver('ord',${o.id})">👁 Ver</button></td></tr>`}).join("")||`<tr><td colspan="8">Sin órdenes.</td></tr>`}</table></div></div>`;
+}
+function auditoriaDocs(){
+ const L=(X.doclog||[]).slice().sort((a,b)=>new Date(b.f)-new Date(a.f)).slice(0,150);
+ return `<div class="card"><h3>Documentos emitidos</h3><p>Registro de documentos generados desde los portales.</p><div class="tw"><table><tr><th>Fecha</th><th>Usuario</th><th>Documento</th><th>Orden</th><th>Cliente</th><th class="num">Total</th></tr>${L.map(d=>`<tr><td>${H(d.f?new Date(d.f).toLocaleString("es-EC"):"—")}</td><td>${H(d.u||"")}</td><td>${H(d.n||d.doc||"")}</td><td>${d.oid||"—"}</td><td>${H(d.cli||"")}</td><td class="num">${d.total?m(d.total):"—"}</td></tr>`).join("")||`<tr><td colspan="6">Sin documentos.</td></tr>`}</table></div></div>`;
+}
+function auditoriaControles(){
+ const checks=audChecks(),alerts=checks.filter(x=>x.n>0);
+ return `<div class="g">${[["Controles evaluados",checks.length],["Con pendientes",alerts.length],["Sin pendientes",checks.length-alerts.length]].map(([l,v])=>`<div class="card k"><small>${l}</small><b>${v}</b></div>`).join("")}</div><div class="card"><h3>Controles de integridad</h3><div class="tw"><table><tr><th>Control</th><th class="num">Pendientes</th><th>Estado</th><th></th></tr>${checks.map(x=>`<tr><td>${H(x.l)}</td><td class="num">${x.n}</td><td><span class="bd ${x.n?(x.c=="c"?"c":"b"):"d"}">${x.n?"Requiere atención":"Correcto"}</span></td><td>${x.n&&x.a?`<button class="btn s" onclick="${x.a}">Revisar</button>`:""}</td></tr>`).join("")}</table></div></div>`;
+}
+function auditoriaPanel(){
+ const T=[["resumen","Resumen"],["eventos","Eventos"],["ordenes","Órdenes"],["docs","Documentos"],["controles","Controles"]];
+ const t=T.some(x=>x[0]===S.ha)?S.ha:"resumen";
+ const body=t==="eventos"?auditoriaEventos():t==="ordenes"?auditoriaOrdenes():t==="docs"?auditoriaDocs():t==="controles"?auditoriaControles():auditoriaResumen();
+ return `<div class="card np"><div class="bar"><h3 style="margin:0">Auditoría</h3><span>${H(new Date().toLocaleDateString("es-EC"))}</span></div><p>Registro de actividad, trazabilidad de órdenes, documentos emitidos y controles de integridad.</p></div><div class="tabs2 np">${T.map(([k,l])=>`<button class="${k==t?"on":""}" onclick="S.ha='${k}';go()">${l}</button>`).join("")}</div><div class="np">${body}</div>`;
+}
+
 PAGES.mapa=()=>mapaTallerEmbed();
 PAGES.salud=()=>saludEmpresarial();
+PAGES.auditoria=()=>auditoriaPanel();
 (function saludMenu(){
  if(SEC.adm&&!SEC.adm.some(g=>g[2]&&g[2].some(i=>i[1]==="salud")))SEC.adm.splice(1,0,["Gerencia","📈",[["Mapa del taller","mapa"],["Salud empresarial","salud"]]]);
- ["mapa","salud"].forEach(k=>{if(ROL.adm&&!ROL.adm.m.includes(k))ROL.adm.m.push(k);if(BM.adm&&!BM.adm.includes(k))BM.adm.push(k);if(typeof MOD!="undefined"&&!MOD.includes(k))MOD.push(k)});
- Object.assign(PG,{mapa:"Mapa del taller",salud:"Salud empresarial"});Object.assign(IC,{mapa:"🗺️",salud:"📈"});Object.assign(GRP,{mapa:"Gerencia",salud:"Gerencia"});
+ const gr=SEC.adm&&SEC.adm.find(g=>g[0]==="Gerencia");
+ if(gr&&!gr[2].some(i=>i[1]==="auditoria"))gr[2].push(["Auditoría","auditoria"]);
+ ["mapa","salud","auditoria"].forEach(k=>{if(ROL.adm&&!ROL.adm.m.includes(k))ROL.adm.m.push(k);if(BM.adm&&!BM.adm.includes(k))BM.adm.push(k);if(typeof MOD!="undefined"&&!MOD.includes(k))MOD.push(k)});
+ Object.assign(PG,{mapa:"Mapa del taller",salud:"Salud empresarial",auditoria:"Auditoría"});Object.assign(IC,{mapa:"🗺️",salud:"📈",auditoria:"🧾"});Object.assign(GRP,{mapa:"Gerencia",salud:"Gerencia",auditoria:"Gerencia"});
 })();
 
 payInit();
